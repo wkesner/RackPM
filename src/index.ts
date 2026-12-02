@@ -1,3 +1,5 @@
+import { handleMcp } from "./mcp";
+import { callSession } from "./session-client";
 import { SupplyChainSession } from "./supply-chain-session";
 import type { Env } from "./types";
 
@@ -41,10 +43,6 @@ async function forwardToSession(
   path: string,
   request: Request,
 ): Promise<Response> {
-  const id = env.SUPPLY_CHAIN_SESSION.idFromName(sessionId);
-  const stub = env.SUPPLY_CHAIN_SESSION.get(id);
-  const url = new URL(request.url);
-  url.pathname = path;
   const init: RequestInit = {
     method: request.method,
     headers: request.headers,
@@ -52,7 +50,7 @@ async function forwardToSession(
   if (request.method !== "GET" && request.method !== "HEAD") {
     init.body = await request.text();
   }
-  return stub.fetch(new Request(url.toString(), init));
+  return callSession(env, sessionId, path, init);
 }
 
 function withSessionHeaders(
@@ -74,8 +72,17 @@ function withSessionHeaders(
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<Response> {
     const url = new URL(request.url);
+
+    // Additive MCP endpoint (Agents SDK createMcpHandler → /mcp)
+    if (url.pathname === "/mcp") {
+      return handleMcp(request, env, ctx);
+    }
 
     if (url.pathname.startsWith("/api/")) {
       // Generate-on-first-visit: mint a UUID when neither header nor cookie is present.

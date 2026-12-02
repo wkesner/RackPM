@@ -35,4 +35,23 @@ Also: append this prompt as #2, push to existing PR https://github.com/wkesner/R
 
 ---
 
-<!-- Future prompts append below as #3, #4, etc. -->
+## Prompt #3 — MCP path A (ping + chat/risks)
+
+**Date:** 2026-12-01 (America/Los_Angeles)
+
+User chose path A: expose MCP on the rackpm Worker so Cursor can call rackpm tools. First tools: ping + chat/risks.
+
+Implement on existing PR https://github.com/wkesner/RackPM/pull/1 (same branch):
+
+- Add MCP at `/mcp` using Agents SDK recommended approach (`createMcpHandler` / current non-deprecated pattern; Cloudflare suggested `agents` + `@modelcontextprotocol/server@2.3.1` + zod). Verify package APIs against installed docs — do not blindly copy if APIs differ.
+- Tools: `ping` (health), plus chat/risks tools that use existing Durable Object / AI session logic (e.g. send chat turn, list tracked risks, maybe reset session if natural). Keep the web chat UI working; MCP is additive on the same Worker.
+- Document in README: endpoint `https://rackpm.wkesner495.workers.dev/mcp`, sample `.cursor/mcp.json`, note no auth by default / demo-only warning.
+- Append PROMPTS.md #3 titled for MCP path A (ping + chat/risks).
+- Prefer cloud-dev friendly: code + dry-run; live deploy only if Cloudflare creds exist — otherwise note blocker.
+- Do not add Cloudflare account MCP.
+
+Report PR updates and any deploy/auth blockers.
+
+---
+
+<!-- Future prompts append below as #4, #5, etc. -->
