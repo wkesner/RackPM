@@ -1,1 +1,74 @@
-# RackPM
+# Rack Readiness & BOM Risk Assistant
+
+Minimal Cloudflare Worker demo for Supply Chain / Rack Integration Program Managers. Chat about component lead-time delays, EOL exposure, and vendor SLA risk; a Durable Object keeps conversation history and a live risk sidebar across reloads.
+
+## Architecture
+
+| Piece | Role |
+| --- | --- |
+| **Worker** (`src/index.ts`) | Routes `/api/*`, issues session IDs, proxies to the Durable Object, serves static assets |
+| **Durable Object** `SupplyChainSession` | Owns per-session SQLite state: chat history + tracked component risks |
+| **Workers AI** | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` via the `AI` binding (`env.AI.run`) |
+| **Frontend** (`public/index.html`) | Single-file vanilla chat UI + persistent risks sidebar (Workers Static Assets) |
+
+Session identity defaults to a UUID stored in `localStorage` and an `HttpOnly` cookie (`rackpm_session`), sent as `x-session-id` on API calls. **Reset Session** clears DO-stored history and risks for that session key.
+
+## Prerequisites
+
+1. A [Cloudflare account](https://dash.cloudflare.com/sign-up)
+2. [Node.js](https://nodejs.org/) 18+
+3. Wrangler login: `npx wrangler login`
+4. **Workers AI** enabled for your account (Workers & Pages → AI). No API secrets are required in this repo — the Worker uses the platform `AI` binding.
+
+## Setup
+
+```bash
+npm install
+```
+
+## Local development
+
+```bash
+npm run dev
+# or: npx wrangler dev
+```
+
+Open the URL Wrangler prints (typically `http://127.0.0.1:8787`). Local AI calls use your authenticated Cloudflare account.
+
+## Deploy
+
+```bash
+npm run deploy
+# or: npx wrangler deploy
+```
+
+Wrangler will create/update the Worker, Durable Object (SQLite migration `v1`), AI binding, and static assets from `public/`.
+
+## API surface
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/session` | Ensure / return session id |
+| `GET` | `/api/history` | Conversation messages |
+| `GET` | `/api/risks` | Tracked component risks |
+| `POST` | `/api/chat` | `{ "message": "..." }` → assistant reply + updated risks |
+| `POST` | `/api/reset` | Clear history and risks for the session |
+
+## Project layout
+
+```
+src/
+  index.ts                 # Worker entry
+  supply-chain-session.ts  # Durable Object
+  system-prompt.ts         # PM-oriented system prompt
+  types.ts
+public/
+  index.html               # Chat + risks UI
+wrangler.jsonc             # AI, DO, assets bindings
+PROMPTS.md                 # Prompt log for this project
+```
+
+## Notes
+
+- Risk extraction: the model appends a `<<<RISKS_JSON>>>…<<<END_RISKS>>>` block; the Durable Object strips it from the user-visible reply and upserts risks into SQLite.
+- This demo does not invent or require custom secrets. Account login + Workers AI access are enough to run and deploy.

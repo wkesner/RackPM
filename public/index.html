@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rack Readiness &amp; BOM Risk Assistant</title>
+    <style>
+      :root {
+        --bg: #0f1419;
+        --bg-elevated: #171e26;
+        --bg-panel: #1c2530;
+        --border: #2a3542;
+        --text: #e8eef4;
+        --muted: #8b9aab;
+        --accent: #3d9cf0;
+        --accent-dim: #2563a8;
+        --critical: #f07178;
+        --high: #ef9f5c;
+        --medium: #e6c07b;
+        --low: #7fd99a;
+        --user-bubble: #243447;
+        --assistant-bubble: #1a222c;
+        --danger: #d35d6a;
+        --radius: 10px;
+        --font: "IBM Plex Sans", "Segoe UI", sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: radial-gradient(1200px 600px at 10% -10%, #1a2a3d 0%, transparent 55%),
+          radial-gradient(900px 500px at 100% 0%, #1b2834 0%, transparent 50%), var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+      }
+
+      header.app-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.9rem 1.25rem;
+        border-bottom: 1px solid var(--border);
+        background: rgba(15, 20, 25, 0.85);
+        backdrop-filter: blur(8px);
+      }
+
+      .brand {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+
+      .brand p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      button {
+        font-family: inherit;
+        cursor: pointer;
+      }
+
+      .btn {
+        border: 1px solid var(--border);
+        background: var(--bg-elevated);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 0.5rem 0.85rem;
+        font-size: 0.85rem;
+      }
+
+      .btn:hover {
+        border-color: var(--accent);
+      }
+
+      .btn-primary {
+        background: linear-gradient(180deg, var(--accent), var(--accent-dim));
+        border-color: transparent;
+        color: #fff;
+        font-weight: 600;
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .btn-danger {
+        border-color: #6a343c;
+        color: #f3c2c7;
+      }
+
+      main.layout {
+        flex: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.9fr);
+        min-height: 0;
+      }
+
+      .panel {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .chat-panel {
+        border-right: 1px solid var(--border);
+      }
+
+      .panel-title {
+        padding: 0.75rem 1.25rem;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+
+      #messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1.1rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+
+      .msg {
+        max-width: 92%;
+        padding: 0.75rem 0.9rem;
+        border-radius: var(--radius);
+        line-height: 1.45;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 0.92rem;
+      }
+
+      .msg.user {
+        align-self: flex-end;
+        background: var(--user-bubble);
+        border: 1px solid #31475f;
+      }
+
+      .msg.assistant {
+        align-self: flex-start;
+        background: var(--assistant-bubble);
+        border: 1px solid var(--border);
+      }
+
+      .msg.system {
+        align-self: center;
+        color: var(--muted);
+        font-size: 0.82rem;
+        background: transparent;
+        border: none;
+        max-width: 100%;
+      }
+
+      .composer {
+        display: flex;
+        gap: 0.6rem;
+        padding: 0.9rem 1.25rem 1.15rem;
+        border-top: 1px solid var(--border);
+        background: rgba(23, 30, 38, 0.9);
+      }
+
+      #input {
+        flex: 1;
+        resize: none;
+        min-height: 48px;
+        max-height: 140px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        padding: 0.7rem 0.85rem;
+        font: inherit;
+        font-size: 0.92rem;
+      }
+
+      #input:focus {
+        outline: 2px solid rgba(61, 156, 240, 0.35);
+        border-color: var(--accent);
+      }
+
+      .risks-panel {
+        background: rgba(28, 37, 48, 0.55);
+      }
+
+      #risks {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.9rem 1rem 1.2rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+      }
+
+      .risk-card {
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-left-width: 3px;
+        border-radius: 8px;
+        padding: 0.75rem 0.8rem;
+      }
+
+      .risk-card.critical {
+        border-left-color: var(--critical);
+      }
+      .risk-card.high {
+        border-left-color: var(--high);
+      }
+      .risk-card.medium {
+        border-left-color: var(--medium);
+      }
+      .risk-card.low {
+        border-left-color: var(--low);
+      }
+
+      .risk-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        align-items: baseline;
+        margin-bottom: 0.35rem;
+      }
+
+      .risk-name {
+        font-weight: 600;
+        font-size: 0.92rem;
+      }
+
+      .severity {
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+
+      .risk-mitigation {
+        margin: 0;
+        color: #c5d0db;
+        font-size: 0.84rem;
+        line-height: 1.4;
+      }
+
+      .empty {
+        color: var(--muted);
+        font-size: 0.88rem;
+        padding: 0.5rem 0.25rem;
+      }
+
+      .status {
+        color: var(--muted);
+        font-size: 0.75rem;
+        padding: 0 1.25rem 0.65rem;
+      }
+
+      @media (max-width: 860px) {
+        main.layout {
+          grid-template-columns: 1fr;
+          grid-template-rows: 1fr auto;
+        }
+
+        .chat-panel {
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+          min-height: 55vh;
+        }
+
+        .risks-panel {
+          max-height: 40vh;
+        }
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <h1>Rack Readiness &amp; BOM Risk Assistant</h1>
+        <p>Supply Chain · Rack Integration · Lead-time / EOL / Vendor SLA triage</p>
+      </div>
+      <button id="resetBtn" class="btn btn-danger" type="button">Reset Session</button>
+    </header>
+
+    <main class="layout">
+      <section class="panel chat-panel" aria-label="Chat">
+        <div class="panel-title">Conversation</div>
+        <div id="messages"></div>
+        <div id="status" class="status" aria-live="polite"></div>
+        <form id="composer" class="composer">
+          <textarea
+            id="input"
+            rows="2"
+            placeholder="e.g. NVMe supplier slipped 6 weeks; PSU SKU going EOL Q2…"
+            required
+          ></textarea>
+          <button id="sendBtn" class="btn btn-primary" type="submit">Send</button>
+        </form>
+      </section>
+
+      <aside class="panel risks-panel" aria-label="Tracked risks">
+        <div class="panel-title">Tracked Supply Risks (Persistent State)</div>
+        <div id="risks"></div>
+      </aside>
+    </main>
+
+    <script>
+      const STORAGE_KEY = "rackpm_session_id";
+      const messagesEl = document.getElementById("messages");
+      const risksEl = document.getElementById("risks");
+      const statusEl = document.getElementById("status");
+      const form = document.getElementById("composer");
+      const input = document.getElementById("input");
+      const sendBtn = document.getElementById("sendBtn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      let sessionId = localStorage.getItem(STORAGE_KEY) || "";
+      let busy = false;
+
+      function setStatus(text) {
+        statusEl.textContent = text || "";
+      }
+
+      function apiHeaders(extra = {}) {
+        const headers = { ...extra };
+        if (sessionId) headers["x-session-id"] = sessionId;
+        return headers;
+      }
+
+      async function api(path, options = {}) {
+        const res = await fetch(path, {
+          ...options,
+          headers: apiHeaders(options.headers || {}),
+          credentials: "same-origin",
+        });
+        const issued = res.headers.get("x-session-id");
+        if (issued) {
+          sessionId = issued;
+          localStorage.setItem(STORAGE_KEY, sessionId);
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || data.error || `Request failed (${res.status})`);
+        }
+        return data;
+      }
+
+      function appendMessage(role, content) {
+        const div = document.createElement("div");
+        div.className = `msg ${role}`;
+        div.textContent = content;
+        messagesEl.appendChild(div);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      function renderMessages(messages) {
+        messagesEl.innerHTML = "";
+        if (!messages || messages.length === 0) {
+          appendMessage(
+            "system",
+            "Describe a BOM risk, lead-time slip, or vendor SLA issue to begin triage.",
+          );
+          return;
+        }
+        for (const m of messages) {
+          if (m.role === "user" || m.role === "assistant") {
+            appendMessage(m.role, m.content);
+          }
+        }
+      }
+
+      function renderRisks(risks) {
+        risksEl.innerHTML = "";
+        if (!risks || risks.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "No active component risks stored yet.";
+          risksEl.appendChild(empty);
+          return;
+        }
+        for (const risk of risks) {
+          const card = document.createElement("article");
+          card.className = `risk-card ${risk.severity || "medium"}`;
+          card.innerHTML = `
+            <div class="risk-top">
+              <div class="risk-name"></div>
+              <div class="severity"></div>
+            </div>
+            <p class="risk-mitigation"></p>
+          `;
+          card.querySelector(".risk-name").textContent = risk.component;
+          card.querySelector(".severity").textContent = risk.severity;
+          card.querySelector(".risk-mitigation").textContent = risk.mitigation;
+          risksEl.appendChild(card);
+        }
+      }
+
+      async function bootstrap() {
+        setStatus("Loading session…");
+        try {
+          const session = await api("/api/session");
+          if (session.sessionId) {
+            sessionId = session.sessionId;
+            localStorage.setItem(STORAGE_KEY, sessionId);
+          }
+          const [history, risks] = await Promise.all([
+            api("/api/history"),
+            api("/api/risks"),
+          ]);
+          renderMessages(history.messages || []);
+          renderRisks(risks.risks || []);
+          setStatus(sessionId ? `Session ${sessionId.slice(0, 8)}…` : "");
+        } catch (err) {
+          renderMessages([]);
+          renderRisks([]);
+          setStatus(err.message || "Failed to load session");
+        }
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        const text = input.value.trim();
+        if (!text) return;
+
+        busy = true;
+        sendBtn.disabled = true;
+        input.value = "";
+        appendMessage("user", text);
+        setStatus("Thinking…");
+
+        try {
+          const data = await api("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text }),
+          });
+          appendMessage("assistant", data.message?.content || "");
+          renderRisks(data.risks || []);
+          setStatus(sessionId ? `Session ${sessionId.slice(0, 8)}…` : "");
+        } catch (err) {
+          appendMessage("system", `Error: ${err.message}`);
+          setStatus("Request failed");
+        } finally {
+          busy = false;
+          sendBtn.disabled = false;
+          input.focus();
+        }
+      });
+
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          form.requestSubmit();
+        }
+      });
+
+      resetBtn.addEventListener("click", async () => {
+        if (busy) return;
+        if (!confirm("Clear conversation history and tracked risks for this session?")) {
+          return;
+        }
+        busy = true;
+        try {
+          await api("/api/reset", { method: "POST" });
+          renderMessages([]);
+          renderRisks([]);
+          setStatus("Session reset");
+        } catch (err) {
+          setStatus(err.message || "Reset failed");
+        } finally {
+          busy = false;
+        }
+      });
+
+      bootstrap();
+    </script>
+  </body>
+</html>
