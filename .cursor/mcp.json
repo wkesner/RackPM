@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "rackpm": {
+      "url": "https://rackpm.wkesner495.workers.dev/mcp"
+    }
+  }
+}
