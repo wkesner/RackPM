@@ -72,3 +72,15 @@ PROMPTS.md                 # Prompt log for this project
 
 - Risk extraction: the model appends a `<<<RISKS_JSON>>>…<<<END_RISKS>>>` block; the Durable Object strips it from the user-visible reply and upserts risks into SQLite.
 - This demo does not invent or require custom secrets. Account login + Workers AI access are enough to run and deploy.
+
+## Workers Builds (Git CI)
+
+If the GitHub check **Workers Builds: rackpm** fails instantly (no build log), the problem is usually dashboard configuration, not this repo:
+
+1. Open the Worker in the Cloudflare dashboard → **Settings → Build**
+2. Confirm a valid **build API token** is selected (stale/deleted tokens fail immediately)
+3. Set deploy command to `npx wrangler deploy` (optional build command can be empty for this project)
+4. Ensure the dashboard Worker name matches `name` in `wrangler.jsonc` (`rackpm`)
+5. Retry the build, or reinstall the Cloudflare GitHub integration if Git auth looks broken
+
+See Cloudflare’s [troubleshooting builds](https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/) guide.
