@@ -11,7 +11,7 @@ Minimal Cloudflare Worker demo for Supply Chain / Rack Integration Program Manag
 | **Workers AI** | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` via the `AI` binding (`env.AI.run`) |
 | **Frontend** (`public/index.html`) | Single-file vanilla chat UI + persistent risks sidebar (Workers Static Assets) |
 
-Session identity defaults to a UUID stored in `localStorage` and an `HttpOnly` cookie (`rackpm_session`), sent as `x-session-id` on API calls. **Reset Session** clears DO-stored history and risks for that session key.
+**Session key (generate-on-first-visit):** On the first API call with no `x-session-id` header and no `rackpm_session` cookie, the Worker mints a UUID, sets the cookie, and returns `x-session-id`. The frontend stores that id in `localStorage` and sends it on later requests. **Reset Session** clears DO-stored history and risks for that session key (same id).
 
 ## Prerequisites
 
@@ -37,12 +37,19 @@ Open the URL Wrangler prints (typically `http://127.0.0.1:8787`). Local AI calls
 
 ## Deploy
 
+Live Worker host (existing account subdomain):
+
+- **Worker name:** `rackpm` (must match `wrangler.jsonc` `name`)
+- **URL:** https://rackpm.wkesner495.workers.dev/
+
 ```bash
 npm run deploy
 # or: npx wrangler deploy
 ```
 
-Wrangler will create/update the Worker, Durable Object (SQLite migration `v1`), AI binding, and static assets from `public/`.
+While logged into the Cloudflare account that owns the `wkesner495` workers.dev subdomain, this updates that Worker in place (UI at `/`, APIs under `/api/*`). A historical `/mcp` path on the same host is **not** an MCP endpoint for this app and is not required for deploy.
+
+Wrangler applies Durable Object SQLite migration `v1`, the AI binding, and static assets from `public/`.
 
 ## API surface
 

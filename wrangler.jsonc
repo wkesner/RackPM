@@ -1,9 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Worker name must stay `rackpm` so deploy updates the existing
+  // https://rackpm.wkesner495.workers.dev host (not a separate Worker).
   "name": "rackpm",
   "main": "src/index.ts",
   "compatibility_date": "2025-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

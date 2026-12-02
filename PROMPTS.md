@@ -22,4 +22,17 @@ Also: prefer TypeScript Worker + Durable Object; wire wrangler bindings; session
 
 ---
 
-<!-- Future prompts append below as #2, #3, etc. -->
+## Prompt #2 — Cloudflare Worker host + session key preference
+
+**Date:** 2026-12-01 (America/Los_Angeles)
+
+User config answers for the Rack Readiness & BOM Risk Assistant:
+
+1. **Existing Worker deploy target:** https://rackpm.wkesner495.workers.dev/mcp — Worker name effectively RackPM / `rackpm` under account subdomain `wkesner495.workers.dev`. It is **not** set up for MCP yet; treat that URL/path as the live Worker host they already have, not as an MCP requirement unless MCP is added later. Align wrangler `name` / routes with this existing Worker so deploy updates it. Document deploy to this host in README if needed.
+2. **Session key:** generate-on-first-visit (confirm implementation uses that; fix if not).
+
+Also: append this prompt as #2, push to existing PR https://github.com/wkesner/RackPM/pull/1, and report what changed.
+
+---
+
+<!-- Future prompts append below as #3, #4, etc. -->

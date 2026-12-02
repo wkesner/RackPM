@@ -55,16 +55,34 @@ async function forwardToSession(
   return stub.fetch(new Request(url.toString(), init));
 }
 
+function withSessionHeaders(
+  response: Response,
+  sessionId: string,
+  setCookie: boolean,
+): Response {
+  let next = response;
+  if (setCookie) {
+    next = withSessionCookie(next, sessionId);
+  }
+  const headers = new Headers(next.headers);
+  headers.set(SESSION_HEADER, sessionId);
+  return new Response(next.body, {
+    status: next.status,
+    statusText: next.statusText,
+    headers,
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/")) {
+      // Generate-on-first-visit: mint a UUID when neither header nor cookie is present.
       let sessionId = getSessionId(request);
-      let issued = false;
+      const issued = !sessionId;
       if (!sessionId) {
         sessionId = crypto.randomUUID();
-        issued = true;
       }
 
       let response: Response;
@@ -83,18 +101,7 @@ export default {
         response = json({ error: "Not found" }, 404);
       }
 
-      if (issued) {
-        response = withSessionCookie(response, sessionId);
-        const headers = new Headers(response.headers);
-        headers.set(SESSION_HEADER, sessionId);
-        response = new Response(response.body, {
-          status: response.status,
-          statusText: response.statusText,
-          headers,
-        });
-      }
-
-      return response;
+      return withSessionHeaders(response, sessionId, issued);
     }
 
     // Static assets (SPA fallback configured in wrangler.jsonc)
