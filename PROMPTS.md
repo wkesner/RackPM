@@ -54,4 +54,12 @@ Report PR updates and any deploy/auth blockers.
 
 ---
 
-<!-- Future prompts append below as #4, #5, etc. -->
+## Prompt #4 — Deploy rackpm with Cloud Agents Cloudflare secrets
+
+**Date:** 2026-12-01 (America/Los_Angeles)
+
+User added `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to Cloud Agents environment secrets. Deploy PR #1 branch to Worker `rackpm` (https://rackpm.wkesner495.workers.dev) with `npx wrangler deploy`. Confirm `/mcp` responds (ping tool or HTTP). Append PROMPTS.md #4 for this deploy request if not already. Report live URL status and any auth/permission errors (do not print secret values). New agents may need a fresh VM boot to pick up new secrets — if env vars missing, say so.
+
+---
+
+<!-- Future prompts append below as #5, #6, etc. -->
